@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jeopardy">
 <meta name="theme-color" content="#12181a">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 
 <title>Christmas Jeopardy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -720,7 +720,7 @@ function banner(big){ return `<div class="banner ${big ? "big" : ""}"><span clas
 function toolsHTML(){
 const done = S.board && S.board.every(c => c.cells.every(x => x.used));
 return `<div class="tools">
-<a class="tbtn" href="/" style="text-decoration:none">Home</a>
+<a class="tbtn" href="./" style="text-decoration:none">Home</a>
 <button class="tbtn" data-act="music">Music</button>
 <button class="tbtn" data-act="mute">${S.muted ? "Sound off" : "Sound on"}</button>
 <button class="tbtn" data-act="fs" title="Shortcut: F">Full screen (F)</button>
