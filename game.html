@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jeopardy">
+<meta name="theme-color" content="#12181a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<title>Christmas Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Oswald:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: chalkboard-black game board, kraft envelope tiles with red and green edging, cream category cards.
+Layout: banner on top, 4 column board in the middle, team scoreboard docked at the bottom. */
+:root{
+--board:#12181a;
+--panel:#1b2629;
+--cream:#fbf6ec;
+--red:#b3262e;
+--green:#1f6b3a;
+--kraft:#c99f68;
+--gold:#f0c24b;
+--display:"Oswald","Arial Narrow",Impact,sans-serif;
+--script:"Lobster","Brush Script MT",cursive;
+--body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--board);color:var(--cream);font-family:var(--body);font-weight:600;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{height:100%;display:flex;flex-direction:column;padding:10px 14px 10px;gap:10px;}
+
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex:0 0 auto}
+.banner{background:var(--cream);color:var(--green);border:4px solid var(--red);border-radius:40px;padding:2px 26px 4px;text-align:center;line-height:1;box-shadow:0 0 0 3px #e9d7d7 inset}
+.banner .s{display:block;white-space:nowrap;font-family:var(--script);color:var(--red);font-size:clamp(1.1rem,2.6vw,1.9rem)}
+.banner .j{display:block;font-family:var(--display);font-weight:700;font-size:clamp(1.3rem,3.4vw,2.5rem);letter-spacing:.02em}
+.banner.big .s{font-size:clamp(2rem,6vw,3.6rem)}
+.banner.big .j{font-size:clamp(2.4rem,8vw,5rem)}
+.chip{font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;background:var(--green);border:2px solid var(--cream);border-radius:999px;padding:4px 14px;font-size:clamp(.8rem,1.6vw,1.1rem);white-space:nowrap}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tbtn{background:var(--panel);border:1px solid #3a4a4d;border-radius:8px;padding:6px 10px;font-size:.85rem}
+.tbtn:hover{border-color:var(--gold)}
+.tbtn.hot{background:var(--red);border-color:var(--cream)}
+
+.boardwrap{position:relative;flex:1 1 auto;min-height:0}
+.board{height:100%;display:grid;gap:8px;grid-template-columns:clamp(44px,8vw,96px) repeat(4,minmax(0,1fr));grid-template-rows:auto repeat(5,minmax(0,1fr))}
+.cat{background:var(--cream);color:#23362b;border:4px solid var(--green);border-radius:4px;font-family:var(--script);font-size:clamp(.85rem,2.1vw,1.7rem);line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 4px;min-height:clamp(46px,9vh,92px);box-shadow:0 0 0 2px #7bb28f inset}
+.val{background:var(--cream);color:#111;border:3px solid var(--red);border-radius:16px;font-family:var(--display);font-weight:700;font-size:clamp(.9rem,2.4vw,1.9rem);display:flex;align-items:center;justify-content:center}
+.tile{position:relative;border:0;padding:0;border-radius:4px;background:linear-gradient(#d8b07a,#bd9259);overflow:hidden;box-shadow:0 0 0 3px var(--edge,var(--red));transition:transform .12s}
+.tile:nth-child(1){--edge:var(--red)}
+.tile::before{content:"";position:absolute;left:0;right:0;top:0;height:58%;background:linear-gradient(#e6c391,#cfa56c);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.tile::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-12% 0 0 -4.5px;border-radius:50%;background:var(--gold);box-shadow:0 1px 2px #0006;opacity:0}
+.tile .ic{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:clamp(1.2rem,4.6vw,3.2rem);line-height:1;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.tile .tv{position:absolute;right:6px;bottom:3px;font-family:var(--display);font-size:clamp(.65rem,1.3vw,1rem);color:#4a2d10;z-index:1}
+.tile:hover:not(.used){transform:scale(1.04);z-index:2}
+.tile.used{background:#0b0f10;box-shadow:0 0 0 2px #1f2a2c;cursor:default}
+.tile.used::before,.tile.used .ic,.tile.used .tv{display:none}
+.c1 .tile{--edge:var(--red)}.c2 .tile{--edge:var(--green)}.c3 .tile{--edge:var(--green)}.c4 .tile{--edge:var(--red)}
+
+.score{flex:0 0 auto;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.team{flex:1 1 150px;max-width:300px;background:var(--panel);border:3px solid #34454a;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.team.cur{border-color:var(--gold);box-shadow:0 0 14px #f0c24b66}
+.team .nm{background:none;border:0;font-family:var(--display);font-size:clamp(.9rem,1.8vw,1.25rem);letter-spacing:.04em;text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .pts{font-family:var(--display);font-weight:700;font-size:clamp(1.4rem,3.4vw,2.4rem);line-height:1}
+.team .pts.neg{color:#ff8d8d}
+.team .adj{display:flex;gap:6px}
+.team .adj button{background:#0f1719;border:1px solid #3a4a4d;border-radius:6px;font-size:.72rem;padding:1px 7px}
+.team .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--gold);color:#2a1d00;font-size:.65rem;font-family:var(--display);letter-spacing:.08em;border-radius:999px;padding:0 8px}
+
+.ov{position:fixed;inset:0;background:rgba(6,12,10,.94);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:14px;overflow:auto}
+.card{width:min(1100px,100%);background:#0f3d25;border:5px solid var(--cream);border-radius:14px;padding:clamp(14px,3vw,34px);display:flex;flex-direction:column;gap:clamp(10px,2vh,20px);align-items:center;text-align:center;box-shadow:0 0 0 5px var(--red)}
+.meta{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-size:clamp(.9rem,2vw,1.4rem)}
+.clue{font-family:var(--display);font-weight:500;text-transform:uppercase;line-height:1.25;font-size:clamp(1.5rem,4.4vw,3.6rem);text-shadow:2px 2px 0 #0007;margin:0}
+.answer{font-family:var(--script);color:var(--gold);font-size:clamp(1.5rem,4vw,3rem);line-height:1.2;margin:0}
+.dd{font-family:var(--display);font-weight:700;color:var(--gold);font-size:clamp(2rem,7vw,4.6rem);letter-spacing:.06em}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.btn{background:var(--cream);color:#173a25;border:0;border-radius:10px;font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:10px 20px;font-size:clamp(.95rem,1.8vw,1.3rem)}
+.btn:hover{background:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn.ghost{background:transparent;color:var(--cream);border:2px solid #ffffff55}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.judge{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.j1{display:flex;align-items:center;gap:6px;background:#0a2a1a;border:2px solid #2d6a47;border-radius:10px;padding:6px 10px}
+.j1 .n{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em;font-size:clamp(.85rem,1.6vw,1.15rem);max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.j1 button{border:0;border-radius:8px;width:44px;height:40px;font-size:1.3rem;font-weight:800}
+.j1 .y{background:#2e9b57;color:#fff}.j1 .x{background:var(--red);color:#fff}
+.j1 button:disabled{opacity:.3;cursor:not-allowed}
+.j1 button.on{outline:3px solid var(--gold)}
+.hint{font-size:.85rem;opacity:.7}
+.num{font-family:var(--display);font-weight:700;font-size:1.6rem;width:8ch;text-align:center;background:#0a2a1a;color:var(--cream);border:2px solid var(--cream);border-radius:8px;padding:4px}
+.timer{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,8vw,5rem);color:var(--gold);line-height:1}
+.timer.low{color:#ff6b6b}
+.cta{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(10,16,18,.86);z-index:5;text-align:center;padding:16px}
+
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:auto;padding:8px 0}
+.panel{background:var(--panel);border:2px solid #34454a;border-radius:14px;padding:18px;width:min(560px,100%);display:flex;flex-direction:column;gap:14px;align-items:center}
+.counts{display:flex;gap:6px}
+.counts button{width:42px;height:42px;border-radius:50%;background:#0f1719;border:2px solid #3a4a4d;font-family:var(--display);font-size:1.2rem}
+.counts button.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.names{display:grid;gap:8px;width:100%}
+.names input{background:#0f1719;color:var(--cream);border:2px solid #3a4a4d;border-radius:8px;padding:10px 12px;font:inherit;font-weight:800;width:100%}
+.rank{display:flex;flex-direction:column;gap:8px;width:min(560px,100%)}
+.rk{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:3px solid #34454a;border-radius:10px;padding:10px 16px;font-family:var(--display);font-size:clamp(1.1rem,3vw,1.8rem);text-transform:uppercase}
+.rk.win{border-color:var(--gold);box-shadow:0 0 16px #f0c24b66}
+
+.mpanel{position:fixed;top:56px;right:14px;z-index:35;width:min(340px,calc(100vw - 28px));background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px #000a}
+.mpanel h3{margin:0;font-family:var(--display);letter-spacing:.06em;text-transform:uppercase;font-size:1.1rem;color:var(--gold)}
+.trk{display:flex;align-items:center;gap:8px;background:#0f1719;border:2px solid #34454a;border-radius:8px;padding:6px 10px;text-align:left;width:100%}
+.trk.on{border-color:var(--gold)}
+.trk .pi{width:1.6em}
+.mpanel .file{font-size:.8rem;width:100%}
+.mpanel input[type=range]{width:100%;accent-color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:var(--gold);color:#2a1d00;border-radius:10px;padding:10px 16px;font-weight:800;max-width:min(560px,calc(100vw - 24px));text-align:center;box-shadow:0 6px 24px #000a}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-20px;color:#fff;opacity:.5;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(180deg)}}
+#app{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.tile{transition:none}}
+@media (max-width:600px){#app{padding:6px 8px}.tool-long{display:none}.board{gap:5px}}
+
+#app{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+html.standalone [data-act=fs]{display:none}
+
+.ov{justify-content:safe center}
+@media (max-height:520px){
+#app{gap:5px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.top{gap:8px}
+.banner{padding:0 12px 2px;border-width:3px;border-radius:24px}
+.banner .s{font-size:.85rem}.banner .j{font-size:1.15rem}
+.chip{font-size:.68rem;padding:2px 9px}
+.tools{flex-wrap:nowrap;gap:4px}
+.tbtn{padding:3px 8px;font-size:.72rem}
+.board{gap:4px;grid-template-columns:44px repeat(4,minmax(0,1fr))}
+.cat{min-height:0;font-size:.95rem;padding:3px;border-width:3px}
+.val{font-size:.95rem;border-width:2px;border-radius:10px}
+.tile .ic{font-size:7.5vh;top:60%}
+.tile .tv{font-size:.58rem;right:4px;bottom:1px}
+.tile::after{display:none}
+.score{gap:6px}
+.team{flex-direction:row;padding:3px 8px;gap:10px;border-width:2px}
+.team .nm{font-size:.85rem}.team .pts{font-size:1.25rem}
+.team .adj button{padding:0 5px;font-size:.65rem}
+.team .tag{top:-8px;font-size:.52rem}
+.ov{padding:8px;gap:8px}
+.card{padding:10px 14px;gap:8px;border-width:3px;box-shadow:0 0 0 3px var(--red)}
+.meta{font-size:.8rem}
+.clue{font-size:min(4.2vw,8vh)}
+.answer{font-size:min(4vw,8vh)}
+.dd{font-size:min(6vw,12vh)}
+.btn{padding:6px 14px;font-size:.85rem}
+.j1{padding:3px 8px}.j1 button{width:38px;height:32px;font-size:1.05rem}
+.timer{font-size:12vh}
+.center{gap:10px}
+.panel{padding:10px;gap:8px}
+.names{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.names input{padding:6px 10px}
+.rk{padding:4px 12px;font-size:1rem}
+}
+.rotate{display:none}
+@media (orientation:portrait) and (max-width:820px){.rotate{position:fixed;inset:0;z-index:90;background:var(--board);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:var(--display);font-size:1.4rem;letter-spacing:.04em;text-transform:uppercase}.rotate b{font-size:4rem}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="rotate" aria-live="polite"><b>📱↻</b>Turn your phone sideways to play</div>
+<div id="app"></div>
+
+<script>
+if (window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches)) document.documentElement.classList.add("standalone");
+const KIDS = /kids/.test(location.search);
+const BANK_FAMILY = {
+r1:[
+{n:"Christmas Movies", ic:["🍿","🎬","🎥","🕶️","📽️"], q:[
+[["This 1990 comedy follows a boy accidentally left behind when his family flies to Paris for Christmas.","What is Home Alone?"],
+["In this 2003 Will Ferrell film, a human raised at the North Pole travels to New York City to find his father.","What is Elf?"],
+["Macaulay Culkin returned in this 1992 sequel, where Kevin gets separated from his family in New York.","What is Home Alone 2: Lost in New York?"]],
+[["In this 2004 animated film, a boy boards a magical train bound for the North Pole.","What is The Polar Express?"],
+["In this 1946 Frank Capra classic, an angel named Clarence helps George Bailey see his value.","What is It's a Wonderful Life?"],
+["Tim Allen becomes Santa after the man in the red suit falls off his roof in this 1994 comedy.","What is The Santa Clause?"]],
+[["In this 1983 film, young Ralphie wants an official Red Ryder BB gun for Christmas.","What is A Christmas Story?"],
+["Jim Carrey plays the grumpy green title character in this 2000 live action Dr. Seuss film.","What is How the Grinch Stole Christmas?"],
+["Bill Murray stars in this 1988 comedy that updates A Christmas Carol for modern television.","What is Scrooged?"]],
+[["In this 1964 stop motion TV special, a reindeer with a glowing nose leads Santa's sleigh.","What is Rudolph the Red-Nosed Reindeer?"],
+["This 1993 stop motion film, produced by Tim Burton, mixes Halloween and Christmas. Its skeleton hero is Jack Skellington.","What is The Nightmare Before Christmas?"],
+["In this 2011 animated film, Santa's younger son races to deliver one missed present.","What is Arthur Christmas?"]],
+[["In this 1989 comedy, Clark Griswold's big family Christmas goes hilariously wrong.","What is National Lampoon's Christmas Vacation?"],
+["In this 1947 film, a little girl wonders if the Macy's Santa is the real Kris Kringle.","What is Miracle on 34th Street?"],
+["This 2003 romantic comedy follows many intertwined stories in London, including a famous scene with cue cards.","What is Love Actually?"]]
+]},
+{n:"Christmas Songs", ic:["🎵","❄️","🎶","🔔","🎼"], q:[
+[["Bing Crosby's recording of this song, about dreaming of snow on December 25th, is among the best-selling singles ever.","What is White Christmas?"],
+["This carol counts up gifts such as a partridge in a pear tree over twelve days.","What is The Twelve Days of Christmas?"],
+["This carol's title names the little town where Jesus was born.","What is O Little Town of Bethlehem?"]],
+[["The title of this carol describes a quiet, holy evening. It was first performed in 1818.","What is Silent Night?"],
+["Mariah Carey's 1994 hit says that the only thing she wants for Christmas is you.","What is All I Want for Christmas Is You?"],
+["Elvis Presley sang this holiday song whose title names a color for a sad Christmas.","What is Blue Christmas?"]],
+[["Brenda Lee's 1958 hit is about rocking around this kind of holiday plant.","What is Rockin' Around the Christmas Tree?"],
+["Written by Mel Torme and Robert Wells, this song is also known as Chestnuts Roasting on an Open Fire.","What is The Christmas Song?"],
+["Darlene Love's 1963 holiday hit, once a yearly guest on late night TV, begs someone to come home.","What is Christmas (Baby Please Come Home)?"]],
+[["This 1984 charity single from Band Aid asks if the listener knows it is Christmas time.","What is Do They Know It's Christmas?"],
+["Wham! released this 1984 holiday song about giving someone your heart the year before.","What is Last Christmas?"],
+["In 1964, Burl Ives, the narrator of Rudolph, sang this upbeat tune wishing you a holly jolly time.","What is A Holly Jolly Christmas?"]],
+[["This jazz pianist composed the music for A Charlie Brown Christmas.","Who is Vince Guaraldi?"],
+["This Russian composer wrote the ballet The Nutcracker.","Who is Tchaikovsky?"],
+["The English title of the Latin carol Adeste Fideles starts with O Come, All Ye this word.","What is Faithful?"]]
+]},
+{n:"Christmas Characters", ic:["🦌","⛄","🧝","🎅","🍪"], q:[
+[["This reindeer is famous for his glowing red nose.","Who is Rudolph?"],
+["This jolly man lives at the North Pole and delivers presents on Christmas Eve.","Who is Santa Claus?"],
+["The Grinch is this color.","What is green?"]],
+[["This character came to life when a magic silk hat was placed on his head.","Who is Frosty the Snowman?"],
+["Ebenezer Scrooge's underpaid clerk is the father of Tiny Tim.","Who is Bob Cratchit?"],
+["This loyal dog helps the Grinch pull his sleigh.","Who is Max?"]],
+[["Santa's small helpers who build toys in the workshop.","Who are elves?"],
+["In the movie Elf, Will Ferrell's character has this first name.","Who is Buddy?"],
+["In the Dr. Seuss story, the Grinch's heart grows this many sizes.","What is three?"]],
+[["Santa's wife goes by this name.","Who is Mrs. Claus?"],
+["In A Christmas Carol, Scrooge is visited by the ghosts of Christmas Past, Present, and this.","What is Yet to Come?"],
+["In Rudolph, this elf would rather be a dentist than make toys.","Who is Hermey?"]],
+[["In Clement Moore's poem, the reindeer are Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, and this one.","Who is Blitzen?"],
+["The Grinch lives on top of this mountain above Whoville.","What is Mount Crumpit?"],
+["In A Christmas Carol, this cheerful nephew of Scrooge invites him to Christmas dinner.","Who is Fred?"]]
+]},
+{n:"Christmas Traditions", ic:["🎄","🍬","🧦","💡","🔮"], q:[
+[["Families hang these glass balls and figures on the tree.","What are ornaments?"],
+["Children hang these by the fireplace to be filled with treats.","What are stockings?"],
+["These are wrapped up and placed under the tree.","What are presents?"]],
+[["This red and white striped treat is hung on trees.","What is a candy cane?"],
+["In this tradition, groups walk door to door singing carols.","What is caroling?"],
+["Families build little houses out of this spiced baked treat.","What is gingerbread?"]],
+[["Hung overhead, this plant with white berries invites a kiss.","What is mistletoe?"],
+["Christmas Day is preceded by Christmas Eve, which falls on this date.","What is December 24th?"],
+["Wreaths are traditionally made from branches of these green trees, such as fir or pine.","What are evergreens?"]],
+[["Most Advent calendars begin counting down on this date.","What is December 1st?"],
+["This red-leafed flower from Mexico is a popular Christmas decoration.","What is a poinsettia?"],
+["An Advent wreath holds this many candles.","What is four?"]],
+[["The Christmas tree tradition is widely credited to have begun in this European country.","What is Germany?"],
+["Many American kids leave these two treats out for Santa, one to eat and one to drink.","What are cookies and milk?"],
+["In this gift game, you secretly draw a name and buy a present for that person.","What is Secret Santa?"]]
+]}
+],
+r2:[
+{n:"Around the World", ic:["🌍","🗺️","✈️","🌟","🏔️"], q:[
+[["In Spanish, Merry Christmas is Feliz this word.","What is Navidad?"],
+["In German, Merry Christmas is Frohe this word.","What is Weihnachten?"],
+["In Italian, Merry Christmas is Buon this word.","What is Natale?"]],
+[["In this Scandinavian country, girls wear candle crowns on St. Lucia Day, December 13th.","What is Sweden?"],
+["Many Japanese families eat Christmas dinner from this American fast food chain.","What is KFC?"],
+["In England, Boxing Day falls on this date.","What is December 26th?"]],
+[["Christmas arrives in this season for families in Australia.","What is summer?"],
+["Las Posadas, a reenactment of Mary and Joseph's search for lodging, is a tradition in this country.","What is Mexico?"],
+["El Gordo, a huge Christmas lottery, is drawn each December in this European country.","What is Spain?"]],
+[["Santa Claus Village, on the Arctic Circle in Rovaniemi, is in this country.","What is Finland?"],
+["In Italy, a kindly witch named La Befana brings gifts on this January holiday.","What is Epiphany?"],
+["In this South American capital, people roller skate to early morning Christmas Mass.","What is Caracas?"]],
+[["In Iceland, 13 of these mischievous characters visit children in the days before Christmas.","Who are the Yule Lads?"],
+["In the Philippines, these star-shaped lanterns are a symbol of Christmas.","What are parols?"],
+["In Catalonia, children hit a log with this name to make it deliver gifts.","What is Tio de Nadal?"]]
+]},
+{n:"Santa & the North Pole", ic:["🛷","🎅","📜","🦌","🏭"], q:[
+[["Santa rides in this vehicle pulled by reindeer.","What is a sleigh?"],
+["Santa traditionally enters houses through this part of the roof.","What is the chimney?"],
+["Santa's workshop is said to be at this location.","What is the North Pole?"]],
+[["Santa checks his list to see who has been naughty or this.","What is nice?"],
+["Not counting Rudolph, this many reindeer pull Santa's sleigh in the classic poem.","What is eight?"],
+["This is Santa's famous three-part laugh.","What is Ho ho ho?"]],
+[["Rudolph first appeared in 1939 in a booklet from this department store, Montgomery ___.","What is Montgomery Ward?"],
+["The legend of St. Nicholas says he secretly gave gold coins that landed in these items left to dry by the fire.","What are stockings?"],
+["The real St. Nicholas was a bishop in what is now this country.","What is Turkey?"]],
+[["The 1823 poem A Visit from St. Nicholas is traditionally credited to this author.","Who is Clement Clarke Moore?"],
+["In Dutch tradition, Sinterklaas is said to arrive each year by steamship from this country.","What is Spain?"],
+["The Dutch St. Nicholas Day is celebrated on this date in December.","What is December 6th?"]],
+[["Donner and Blitzen are German words that mean thunder and this.","What is lightning?"],
+["NORAD's Santa tracking tradition began in 1955 after a misprinted phone number in an ad from this store.","What is Sears?"],
+["This 1800s cartoonist shaped Santa's look in Harper's Weekly.","Who is Thomas Nast?"]]
+]},
+{n:"Food & Treats", ic:["🍪","🥛","🍰","🍷","🍫"], q:[
+[["Spiced cookies are shaped into little men using this sweet, ginger flavored treat.","What is gingerbread?"],
+["This creamy holiday drink is made with milk, cream, sugar, and eggs, and topped with nutmeg.","What is eggnog?"],
+["Bakers use these metal shapes to cut out sugar cookies.","What are cookie cutters?"]],
+[["In England, this flaming dessert made with dried fruit is a Christmas favorite.","What is Christmas pudding (plum pudding)?"],
+["This minty flavor is found in candy canes.","What is peppermint?"],
+["These tiny fluffy white candies top a mug of hot chocolate.","What are marshmallows?"]],
+[["Stollen, a fruit-filled holiday bread, comes from this country.","What is Germany?"],
+["The Buche de Noel is a chocolate roll cake shaped like a log from this country.","What is France?"],
+["Panettone, a tall sweet bread with candied fruit, comes from this country.","What is Italy?"]],
+[["Polish families traditionally serve this fish at the Christmas Eve feast.","What is carp?"],
+["Germans sip this warm, spiced red wine at Christmas markets. In English it's called this.","What is mulled wine?"],
+["British families pull these paper tubes that pop open to reveal a crown and a joke.","What are Christmas crackers?"]],
+[["Old fashioned mince pies were literally filled with this.","What is meat?"],
+["In the Philippines, the big Christmas Eve feast is called Noche Buena, which means this in Spanish.","What is Good Night?"],
+["Sweden's traditional spiced Christmas drink is called this.","What is glogg?"]]
+]},
+{n:"The First Christmas & History", ic:["⭐","📖","👑","🕯️","🕰️"], q:[
+[["Jesus was born in this town.","What is Bethlehem?"],
+["She is the mother of Jesus.","Who is Mary?"],
+["According to tradition, this many wise men visited the baby Jesus.","What is three?"]],
+[["The wise men brought gold, frankincense, and this.","What is myrrh?"],
+["The baby Jesus was laid in this feeding trough.","What is a manger?"],
+["According to the story, these beings told the shepherds the news.","Who are angels?"]],
+[["According to the Gospel of Luke, this angel visited Mary.","Who is Gabriel?"],
+["In the Gospel of Matthew, this king of Judea feared the newborn king.","Who is Herod?"],
+["Mary's husband was this man, a carpenter.","Who is Joseph?"]],
+[["This author published A Christmas Carol in 1843.","Who is Charles Dickens?"],
+["In 1870, this president signed Christmas into a federal holiday.","Who is Ulysses S. Grant?"],
+["Her husband, Prince Albert, helped popularize the Christmas tree in England.","Who is Queen Victoria?"]],
+[["In 1914, soldiers paused fighting for the Christmas Truce during this war.","What is World War I?"],
+["Orthodox churches that follow the Julian calendar celebrate Christmas on this January date.","What is January 7th?"],
+["In 1659, this colony banned Christmas celebrations.","What is Massachusetts?"]]
+]}
+],
+final:[
+["The Twelve Days of Christmas","If you add up every gift given across all twelve verses, counting repeats, this is the total.","What is 364?"],
+["Christmas Traditions","This Dutch word for Saint Nicholas is the source of the name Santa Claus.","What is Sinterklaas?"],
+["Christmas Movies","The McCallister family in Home Alone lives in a suburb of this big Midwestern city.","What is Chicago?"],
+["Christmas Characters","In a 1964 TV special, toys that nobody wants live on this island.","What is the Island of Misfit Toys?"],
+["Christmas Characters","In A Christmas Carol, this is the name of Scrooge's late business partner who appears in chains.","Who is Jacob Marley?"],
+["Christmas Traditions","Sir Henry Cole sent the first commercial Christmas cards in 1843 in this country.","What is England (the United Kingdom)?"]
+]};
+
+const BANK_KIDS = {
+r1:[
+{n:"Christmas Movies", ic:["🍿","🎬","🎥","🕶️","📽️"], q:[
+[["Buddy the Elf travels to New York City in this movie.","What is Elf?"],
+["In this movie, a boy is accidentally left home alone at Christmas.","What is Home Alone?"],
+["This grumpy green creature tries to steal Christmas from the Whos.","Who is the Grinch?"]],
+[["In this movie, a magical train takes a boy to the North Pole.","What is The Polar Express?"],
+["Rudolph is this kind of animal.","What is a reindeer?"],
+["In Elf, Buddy pours this sweet topping on his spaghetti.","What is maple syrup?"]],
+[["In this Disney movie, Elsa can make ice and snow with her hands.","What is Frozen?"],
+["In The Santa Clause, Tim Allen puts on a red suit and becomes this person.","Who is Santa Claus?"],
+["In The Polar Express, the boy gets this jingly gift from Santa's sleigh.","What is a bell?"]],
+[["In Charlie Brown's Christmas, he picks out a tiny, droopy one of these.","What is a Christmas tree?"],
+["In Frozen, this friendly snowman loves warm hugs.","Who is Olaf?"],
+["In Elf, Buddy was raised by Santa's helpers, who are these.","What are elves?"]],
+[["In Frosty the Snowman, this item on Frosty's head brings him to life.","What is a magic hat?"],
+["Elsa's big song in Frozen is called Let It this word.","What is Go?"],
+["The Whos in this story live in a town called this.","What is Whoville?"]]
+]},
+{n:"Christmas Songs", ic:["🎵","❄️","🎶","🔔","🎼"], q:[
+[["This song is about bells that jingle as you ride in a sleigh.","What is Jingle Bells?"],
+["This carol counts up gifts, starting with a partridge in a pear tree.","What is The Twelve Days of Christmas?"],
+["This song warns that Santa is coming to your town.","What is Santa Claus Is Comin' to Town?"]],
+[["This song is about a jolly snowman who came to life with a magic hat.","What is Frosty the Snowman?"],
+["This song is about a reindeer with a glowing nose.","What is Rudolph the Red-Nosed Reindeer?"],
+["This song tells you to decorate the house with boughs of holly.","What is Deck the Halls?"]],
+[["The title of this quiet carol has two words, and the second one is Night.","What is Silent Night?"],
+["Mariah Carey's song says all she wants for Christmas is this.","What is you?"],
+["Brenda Lee's famous song is about rockin' around this Christmas item.","What is a Christmas tree?"]],
+[["The first gift in The Twelve Days of Christmas sits in this kind of tree.","What is a pear tree?"],
+["Jingle Bells is about riding in a one-horse open one of these.","What is a sleigh?"],
+["Rudolph's nose in the song is this color.","What is red?"]],
+[["In this silly 1953 song, a child wants this huge animal for Christmas.","What is a hippopotamus?"],
+["In the Christmas poem and song, this reindeer is named first.","Who is Dasher?"],
+["A famous dance from The Nutcracker is the Dance of the Sugar Plum this.","What is Fairy?"]]
+]},
+{n:"Santa & Reindeer", ic:["🎅","🦌","🛷","🎁","🌟"], q:[
+[["Santa's suit is this color.","What is red?"],
+["Santa lives at this very cold place.","What is the North Pole?"],
+["Santa slides down this to get into your house.","What is the chimney?"]],
+[["These pointy-eared helpers build toys in Santa's workshop.","Who are elves?"],
+["Santa flies around the world in one of these.","What is a sleigh?"],
+["This is the name of Santa's wife.","Who is Mrs. Claus?"]],
+[["Santa says these three words when he laughs.","What is Ho ho ho?"],
+["Santa leaves these under the tree.","What are presents?"],
+["Kids leave Santa these baked treats on a plate.","What are cookies?"]],
+[["Not counting Rudolph, this many reindeer pull the sleigh.","What is eight?"],
+["Santa checks this to see who has been naughty or nice.","What is his list?"],
+["Santa makes his big delivery on this night.","What is Christmas Eve?"]],
+[["This reindeer's name rhymes with dancer.","Who is Prancer?"],
+["This reindeer shares a name with a space object that has a tail.","Who is Comet?"],
+["This reindeer shares a name with the baby with wings on Valentine's Day.","Who is Cupid?"]]
+]},
+{n:"Decorations & Treats", ic:["🎄","🍬","🧦","💡","🔮"], q:[
+[["Most Christmas trees are this color.","What is green?"],
+["Candy canes are red and this color.","What is white?"],
+["These shiny balls and figures hang on the tree.","What are ornaments?"]],
+[["Kids hang these by the fireplace to be filled with treats.","What are stockings?"],
+["These colorful bulbs make the tree glow.","What are lights?"],
+["This cookie is shaped like a little man and tastes like ginger.","What is a gingerbread man?"]],
+[["A star or an angel goes in this spot on the tree.","What is the top?"],
+["People hang mistletoe overhead to give someone one of these.","What is a kiss?"],
+["This warm drink is chocolatey and topped with marshmallows.","What is hot chocolate?"]],
+[["This round decoration for the front door is made of evergreen branches.","What is a wreath?"],
+["This red leafed flower from Mexico is a popular Christmas plant.","What is a poinsettia?"],
+["Shake this glass globe and snow swirls around a tiny town.","What is a snow globe?"]],
+[["A candy cane bends at the top like this letter.","What is J?"],
+["An Advent calendar counts down the days until this day.","What is Christmas?"],
+["An Advent wreath holds this many candles.","What is four?"]]
+]}
+],
+r2:[
+{n:"Winter Fun", ic:["⛷️","🧤","⛸️","🏔️","🐧"], q:[
+[["Kids roll big balls of this to build a snowman.","What is snow?"],
+["You slide down a snowy hill on one of these.","What is a sled?"],
+["You wear these on your hands to keep them warm.","What are mittens (or gloves)?"]],
+[["Snowflakes are tiny crystals of this frozen water.","What is ice?"],
+["A snowman's nose is usually this orange vegetable.","What is a carrot?"],
+["You glide across a frozen pond wearing these on your feet.","What are ice skates?"]],
+[["Penguins live at this cold place at the bottom of the world.","What is Antarctica (the South Pole)?"],
+["A snowflake has this many sides.","What is six?"],
+["This chilly season comes right after fall.","What is winter?"]],
+[["This big white bear lives in the Arctic.","What is a polar bear?"],
+["This is a little home made of blocks of snow.","What is an igloo?"],
+["A snowman wears this around his neck to stay warm.","What is a scarf?"]],
+[["This black and white bird cannot fly, but it waddles and swims.","What is a penguin?"],
+["This is a long, pointy piece of ice that hangs from a roof.","What is an icicle?"],
+["Lie in the snow and move your arms and legs to make this shape.","What is a snow angel?"]]
+]},
+{n:"Around the World", ic:["🌍","🗺️","✈️","🌟","🏝️"], q:[
+[["In Spanish, Merry Christmas is Feliz this word.","What is Navidad?"],
+["In this country with the Eiffel Tower, Santa is called Pere Noel.","What is France?"],
+["In Australia it is hot at Christmas, so families go to this place.","What is the beach?"]],
+[["Many families in Japan eat Christmas dinner from this chicken restaurant.","What is KFC?"],
+["In Mexico, kids hit a star-shaped pinata filled with this.","What is candy?"],
+["In this country, Santa is called Father Christmas.","What is England?"]],
+[["Dutch kids put these out for Sinterklaas to fill with treats.","What are shoes?"],
+["In Sweden, a girl wears a crown with these glowing things on St. Lucia Day.","What are candles?"],
+["This country gave us the tradition of decorating a Christmas tree.","What is Germany?"]],
+[["In Italy, a kind witch named La Befana flies on one of these.","What is a broom?"],
+["In the Philippines, these star-shaped lanterns are a symbol of Christmas.","What are parols?"],
+["In Iceland, 13 of these naughty characters visit kids before Christmas.","Who are the Yule Lads?"]],
+[["Santa Claus Village is in this snowy Nordic country.","What is Finland?"],
+["The famous Rockefeller Center Christmas tree stands in this big US city.","What is New York City?"],
+["In Spain, kids get gifts from the Three Kings on this January date.","What is January 6th?"]]
+]},
+{n:"Who Am I?", ic:["🕵️","🧐","🤔","🎭","🎩"], q:[
+[["I have a glowing red nose and I fly.","Who is Rudolph?"],
+["I am made of snow and have a carrot nose.","Who is Frosty the Snowman?"],
+["I am green and grumpy and I stole Christmas.","Who is the Grinch?"]],
+[["I am Santa's wife and I bake cookies.","Who is Mrs. Claus?"],
+["I am an elf in a movie who loves syrup.","Who is Buddy?"],
+["I am Anna's sister and I make ice with my hands.","Who is Elsa?"]],
+[["I am Scrooge's clerk and Tiny Tim's dad.","Who is Bob Cratchit?"],
+["I am a boy left home alone who sets traps for burglars.","Who is Kevin McCallister?"],
+["I come to life in a ballet and I crack nuts.","Who is the Nutcracker?"]],
+[["I am the Peanuts boy who picks a sad little tree.","Who is Charlie Brown?"],
+["I am the elf in Rudolph who wants to be a dentist.","Who is Hermey?"],
+["I am a cranky old man who learns to be kind after three ghosts visit me.","Who is Scrooge?"]],
+[["I am the Grinch's loyal dog.","Who is Max?"],
+["I am a small girl who meets the Grinch on Christmas Eve.","Who is Cindy Lou Who?"],
+["I am Charlie Brown's pet beagle.","Who is Snoopy?"]]
+]},
+{n:"The First Christmas", ic:["⭐","📖","👑","🐑","🕯️"], q:[
+[["Jesus was born in this town.","What is Bethlehem?"],
+["She is the mother of baby Jesus.","Who is Mary?"],
+["Baby Jesus was laid in this animal feeding box.","What is a manger?"]],
+[["He is Mary's husband.","Who is Joseph?"],
+["These people watched over sheep and heard the angels' news.","Who are shepherds?"],
+["This bright light in the sky guided the wise men.","What is a star?"]],
+[["The wise men brought gold, frankincense, and this.","What is myrrh?"],
+["According to the story, this many wise men brought gifts.","What is three?"],
+["The wise men are also called these, a word that starts with M.","Who are the Magi?"]],
+[["This angel told Mary that she would have a baby.","Who is Gabriel?"],
+["Mary is said to have traveled to Bethlehem riding one of these animals.","What is a donkey?"],
+["This king worried about the newborn king.","Who is Herod?"]],
+[["Mary and Joseph could not find a room at this place, so they stayed in a stable.","What is the inn?"],
+["The wise men followed the star from this direction.","What is the East?"],
+["The shepherds were watching these animals when angels appeared.","What are sheep?"]]
+]}
+],
+final:[
+["Santa Claus","Not counting Rudolph, this many reindeer pull Santa's sleigh.","What is eight?"],
+["Christmas Songs","The Twelve Days of Christmas song lasts for this many days.","What is twelve?"],
+["Christmas Movies","The Whos in How the Grinch Stole Christmas live in this town.","What is Whoville?"],
+["Christmas Characters","Frosty needs this item on his head to come to life.","What is a magic hat?"],
+["Winter Fun","Every snowflake has this many sides.","What is six?"],
+["Christmas Traditions","Christmas Day is celebrated on this date.","What is December 25th?"]
+]};
+
+const BANK_HARD = {
+r1:[
+{n:"Christmas Movies", ic:["🍿","🎬","🎥","🕶️","📽️"], q:[
+[["In Elf, Buddy's father works as a children's book publisher in this famous New York skyscraper.","What is the Empire State Building?"],
+["In The Santa Clause, Scott Calvin's young son has this name.","Who is Charlie?"],
+["In Home Alone, the McCallister family flies to this European city without Kevin.","What is Paris?"]],
+[["In It's a Wonderful Life, every time this rings, an angel gets his wings.","What is a bell?"],
+["In A Christmas Story, Ralphie's father wins this 'major award' shaped like a woman's leg.","What is a leg lamp?"],
+["In Die Hard, John McClane battles thieves in this fictional Los Angeles skyscraper.","What is Nakatomi Plaza?"]],
+[["George Bailey's guardian angel, still trying to earn his wings, has this first name.","Who is Clarence?"],
+["In Christmas Vacation, Cousin Eddie shows up uninvited driving one of these.","What is an RV (motor home)?"],
+["In Miracle on 34th Street, the post office delivers bags of these to the courtroom to prove Kris is Santa.","What are letters to Santa?"]],
+[["In Home Alone, burglars Harry and Marv call themselves by this name.","Who are the Wet Bandits?"],
+["In A Christmas Story, Flick gets his tongue stuck to this after a triple dog dare.","What is a flagpole?"],
+["Edmund Gwenn won an Oscar for playing Kris Kringle in this 1947 film.","What is Miracle on 34th Street?"]],
+[["This actor voiced the title character in Illumination's 2018 animated film The Grinch.","Who is Benedict Cumberbatch?"],
+["George Bailey's hometown in It's a Wonderful Life has this name.","What is Bedford Falls?"],
+["This 1954 film starring Bing Crosby and Danny Kaye shares its name with an Irving Berlin song.","What is White Christmas?"]]
+]},
+{n:"Carols & Songs", ic:["🎵","❄️","🎶","🔔","🎼"], q:[
+[["This carol tells the merry gentlemen to rest and let nothing them dismay.","What is God Rest Ye Merry Gentlemen?"],
+["In a novelty song, Grandma got run over by one of these.","What is a reindeer?"],
+["This English carol demands figgy pudding and wishes you a happy new year.","What is We Wish You a Merry Christmas?"]],
+[["Silent Night was first written and sung in this language.","What is German?"],
+["In The Twelve Days of Christmas, this many lords are a-leaping.","What is ten?"],
+["Brenda Lee was this age when she recorded Rockin' Around the Christmas Tree in 1958.","What is 13?"]],
+[["This singing cowboy had the original 1949 hit recording of Rudolph the Red-Nosed Reindeer.","Who is Gene Autry?"],
+["Nicknamed the Velvet Fog, this singer co-wrote The Christmas Song with Bob Wells.","Who is Mel Torme?"],
+["This Puerto Rican singer wrote and recorded Feliz Navidad in 1970.","Who is Jose Feliciano?"]],
+[["Good King Wenceslas looked out on the Feast of this saint, celebrated December 26.","Who is Saint Stephen?"],
+["In 1977 Bing Crosby recorded Little Drummer Boy / Peace on Earth with this rock star.","Who is David Bowie?"],
+["On the sixth day of Christmas, six of these birds arrive a-laying.","What are geese?"]],
+[["The melody of Hark! The Herald Angels Sing was adapted from a piece by this German composer of the oratorio Elijah.","Who is Felix Mendelssohn?"],
+["In 1965, Jingle Bells was played in space by astronauts on a mission from this NASA program.","What is Gemini?"],
+["Irving Berlin's White Christmas debuted in this 1942 film starring Bing Crosby and Fred Astaire.","What is Holiday Inn?"]]
+]},
+{n:"Literature & Legends", ic:["📚","🎩","🖋️","🕯️","👻"], q:[
+[["Ebenezer Scrooge dismisses Christmas with this famous two-word phrase.","What is Bah, humbug?"],
+["In A Christmas Carol, this young Cratchit says God bless us, every one.","Who is Tiny Tim?"],
+["Because of his nose, Rudolph was never allowed to join in these.","What are reindeer games?"]],
+[["To steal Christmas, the Grinch disguises himself as this person.","Who is Santa Claus?"],
+["In the 1823 poem, visions of these danced in the children's heads.","What are sugar plums?"],
+["How the Grinch Stole Christmas! was written by Theodor Geisel under this pen name.","Who is Dr. Seuss?"]],
+[["O. Henry wrote this 1905 short story about a poor couple who sell their prized possessions to buy each other gifts.","What is The Gift of the Magi?"],
+["In The Gift of the Magi, Della sells her hair to buy a chain for this belonging of Jim's.","What is his pocket watch?"],
+["In some versions of The Nutcracker the heroine is Clara, and in others she has this name.","Who is Marie?"]],
+[["This author and illustrator of The Polar Express also wrote Jumanji.","Who is Chris Van Allsburg?"],
+["Scrooge's jolly old employer threw a lively Christmas party in his warehouse.","Who is Fezziwig?"],
+["The Ghost of Christmas Present hides two children under his robe, named Ignorance and this.","What is Want?"]],
+[["In Narnia, the White Witch made it always winter but never this.","What is Christmas?"],
+["In the original 1823 poem, the last two reindeer were Dunder and this Dutch word for lightning.","What is Blixem?"],
+["Scrooge's beloved late sister, the mother of his nephew Fred, has this name.","Who is Fan?"]]
+]},
+{n:"Traditions & Trivia", ic:["🎄","🍬","🧦","💡","🔮"], q:[
+[["In Britain and Australia, Santa is often called this.","Who is Father Christmas?"],
+["In the UK and Canada, December 26th is known as this.","What is Boxing Day?"],
+["Many kids leave carrots out on Christmas Eve for these animals.","What are reindeer?"]],
+[["The X in Xmas comes from the Greek letter chi, the first letter of this word in Greek.","What is Christ?"],
+["The tradition of hiding a pickle ornament in the tree is often said to come from this country, though that story is likely a myth.","What is Germany?"],
+["In Britain, a coin was traditionally hidden in this flaming dessert for good luck.","What is Christmas pudding?"]],
+[["Tinsel was originally made from thin strands of this precious metal.","What is silver?"],
+["Many Christmas customs borrow from this Roman winter festival honoring the god Saturn.","What is Saturnalia?"],
+["Before electric lights, families lit their trees with these.","What are candles?"]],
+[["The first electrically lit Christmas tree was made in 1882 by Edward Johnson, a business partner of this inventor.","Who is Thomas Edison?"],
+["Burning the Yule log traces back to celebrations of this astronomical event.","What is the winter solstice?"],
+["Since 1947, this country has sent London a Christmas tree for Trafalgar Square as thanks for wartime help.","What is Norway?"]],
+[["The poinsettia is named for Joel Poinsett, the first U.S. minister to this country.","What is Mexico?"],
+["Christmas celebrations were banned in England in the 1640s and 1650s under the Puritans, an era tied to this leader.","Who is Oliver Cromwell?"],
+["Sir Henry Cole commissioned the first commercial Christmas card in this year, the same year A Christmas Carol was published.","What is 1843?"]]
+]}
+],
+r2:[
+{n:"Around the World", ic:["🌍","🗺️","✈️","🌟","🏔️"], q:[
+[["Joyeux Noel means Merry Christmas in this language.","What is French?"],
+["Christmas Island in the Indian Ocean is a territory of this country.","What is Australia?"],
+["In Germany, kids leave their boots out on the night of December 5th for this saint.","Who is Saint Nicholas?"]],
+[["A giant straw goat is built every year in the town of Gavle in this country, and often burned by pranksters.","What is Sweden?"],
+["In Ukraine, spider ornaments recall a legend of a spider who decorated a poor family's tree with these.","What are webs?"],
+["Krampus, a horned beast who punishes naughty children, comes from Alpine folklore, especially in this country.","What is Austria?"]],
+[["The Yule Cat, said to eat people who don't get new clothes for Christmas, comes from this country's folklore.","What is Iceland?"],
+["Ethiopian Christians celebrate Christmas on January 7th and call it this.","What is Genna (Ganna)?"],
+["In Japan, the classic Christmas dessert is a sponge cake topped with whipped cream and this fruit.","What are strawberries?"]],
+[["The Night of the Radishes, when giant radishes are carved into scenes, is held each December 23rd in this Mexican city.","What is Oaxaca?"],
+["Russian Orthodox Christmas falls on this date.","What is January 7th?"],
+["In Italy, children receive gifts on Epiphany from this kindly witch.","Who is La Befana?"]],
+[["Iceland's tradition of giving books on Christmas Eve is called Jolabokaflod, which means this in English.","What is the Christmas Book Flood?"],
+["The caganer, a little figure hidden in Catalan nativity scenes, is shown doing this.","What is going to the bathroom?"],
+["Families in this country eat 12 grapes at midnight on New Year's Eve, one for each chime.","What is Spain?"]]
+]},
+{n:"Christmas by the Numbers", ic:["🔢","🧮","📅","🎁","🕛"], q:[
+[["Counting Marley, this many ghosts visit Scrooge.","What is four?"],
+["In The Twelve Days of Christmas, this many pipers are piping.","What is eleven?"],
+["Including Rudolph, this many reindeer pull Santa's sleigh.","What is nine?"]],
+[["Christmas Day comes this many days after Halloween.","What is 55?"],
+["On the twelfth day alone, counting every gift from the partridge up, the singer receives this many gifts.","What is 78?"],
+["Christmas became a U.S. federal holiday in this year.","What is 1870?"]],
+[["It's a Wonderful Life premiered in this decade.","What are the 1940s?"],
+["A Charlie Brown Christmas first aired on television in this decade.","What are the 1960s?"],
+["Mariah Carey released All I Want for Christmas Is You in this decade.","What are the 1990s?"]],
+[["Add the lords a-leaping to the maids a-milking and you get this number.","What is 18?"],
+["The Grinch put up with the Whos' Christmas noise for this many years.","What is 53?"],
+["In the 1823 poem, this many of Santa's reindeer have names starting with D.","What is three?"]],
+[["Counting every verse of The Twelve Days of Christmas, this many birds are given in total.","What is 184?"],
+["The famous Christmas Truce between British and German soldiers happened in this year.","What is 1914?"],
+["Apollo 8's astronauts read to Earth from lunar orbit on Christmas Eve of this year.","What is 1968?"]]
+]},
+{n:"Behind the Scenes", ic:["🎞️","🎭","🎙️","🎬","🏆"], q:[
+[["This actor played Kevin McCallister in Home Alone.","Who is Macaulay Culkin?"],
+["This actor played Clark Griswold in Christmas Vacation.","Who is Chevy Chase?"],
+["This actor played Buddy in Elf.","Who is Will Ferrell?"]],
+[["The Polar Express used this filmmaking technique to turn Tom Hanks's performances into animation.","What is motion capture?"],
+["The director of Home Alone also directed the first two Harry Potter films.","Who is Chris Columbus?"],
+["This comedian played Papa Elf, Buddy's adoptive father in Elf.","Who is Bob Newhart?"]],
+[["A Christmas Story is set in Indiana, but Ralphie's house is in this Ohio city.","What is Cleveland?"],
+["In The Muppet Christmas Carol, this Muppet plays Bob Cratchit.","Who is Kermit the Frog?"],
+["This British actor played Scrooge opposite the Muppets in 1992.","Who is Michael Caine?"]],
+[["This studio made the stop-motion Rudolph special and many other holiday classics.","What is Rankin/Bass?"],
+["This actor played Die Hard villain Hans Gruber.","Who is Alan Rickman?"],
+["In A Charlie Brown Christmas, Linus recites the Christmas story from this Gospel.","What is Luke?"]],
+[["The Nightmare Before Christmas was directed by this stop-motion filmmaker, not by Tim Burton.","Who is Henry Selick?"],
+["Alastair Sim stars in this 1951 British film, often called the best version of A Christmas Carol.","What is Scrooge?"],
+["In It's a Wonderful Life, George's brother Harry earns this top military honor in the war.","What is the Medal of Honor?"]]
+]},
+{n:"Faith & History", ic:["⭐","📖","👑","🐑","🏛️"], q:[
+[["Jesus was born in Bethlehem but grew up in this town.","What is Nazareth?"],
+["The four weeks leading up to Christmas are called this.","What is Advent?"],
+["Along with Matthew, this Gospel tells the story of Jesus's birth.","What is Luke?"]],
+[["According to Luke, this Roman emperor ordered the census that sent Joseph and Mary to Bethlehem.","Who is Caesar Augustus?"],
+["In Luke's Gospel, this elderly prophetess recognized the baby Jesus at the temple, along with Simeon.","Who is Anna?"],
+["In Matthew, the holy family fled to this country to escape Herod.","What is Egypt?"]],
+[["Saint Nicholas was bishop of this ancient city in what is now Turkey.","What is Myra?"],
+["In 1223, Saint Francis of Assisi is credited with staging the first one of these.","What is a nativity scene?"],
+["The first recorded Christmas celebration on December 25th took place in this city in 336 AD.","What is Rome?"]],
+[["Tradition names the three Magi Caspar, Melchior, and this.","Who is Balthazar?"],
+["In this Gospel, an angel explains Jesus's birth to Joseph in a dream.","What is Matthew?"],
+["George Washington crossed this icy river on Christmas night in 1776.","What is the Delaware River?"]],
+[["This Norman king was crowned King of England on Christmas Day, 1066.","Who is William the Conqueror?"],
+["On Christmas Eve 1968, the Apollo 8 crew read aloud from this book of the Bible.","What is Genesis?"],
+["The holiday of Epiphany, January 6th, traditionally marks the visit of these visitors.","Who are the Magi (wise men)?"]]
+]}
+],
+final:[
+["Christmas Literature","The original title of the 1823 poem better known as The Night Before Christmas.","What is A Visit from St. Nicholas?"],
+["Carols","Good King Wenceslas was actually a duke of this region, now part of the Czech Republic.","What is Bohemia?"],
+["American Places","This state is home to a town named Santa Claus, whose post office answers thousands of letters every December.","What is Indiana?"],
+["Christmas Literature","Charles Dickens wrote this book in about six weeks, and its first printing sold out by Christmas Eve 1843.","What is A Christmas Carol?"],
+["Christmas Music","Guinness lists this Irving Berlin song, sung by Bing Crosby, as the best-selling single of all time.","What is White Christmas?"],
+["New York Christmas","The Radio City Christmas Spectacular has featured this precision dance troupe since 1933.","Who are the Rockettes?"]
+]};
+
+const HARD = /hard/.test(location.search);
+const BANK = HARD ? BANK_HARD : KIDS ? BANK_KIDS : BANK_FAMILY;
+if (HARD) document.title = "Christmas Jeopardy Challenge";
+if (KIDS) document.title = "Christmas Jeopardy Kids";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US");
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const $app = document.getElementById("app");
+
+let S = { screen:"setup", names:["Team 1","Team 2","Team 3"], teams:[], round:1, board:null, cur:0, clue:null, fin:null, muted:false, confirm:false };
+let timerId = null;
+
+function loadSeen(){ try { return JSON.parse(localStorage.getItem((HARD ? "cj-hard-seen" : KIDS ? "cj-kids-seen" : "cj-seen")) || "[]"); } catch(e){ return []; } }
+function saveSeen(a){ try { localStorage.setItem((HARD ? "cj-hard-seen" : KIDS ? "cj-kids-seen" : "cj-seen"), JSON.stringify(a)); } catch(e){} }
+function loadNames(){ try { const n = JSON.parse(localStorage.getItem((HARD ? "cj-hard-names" : KIDS ? "cj-kids-names" : "cj-names")) || "null"); if (Array.isArray(n) && n.length >= 2) S.names = n.slice(0,6).map(String); } catch(e){} }
+function saveNames(){ try { localStorage.setItem((HARD ? "cj-hard-names" : KIDS ? "cj-kids-names" : "cj-names"), JSON.stringify(S.names)); } catch(e){} }
+
+let ac = null;
+function getAC(){
+try {
+ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+if (ac.state === "suspended") ac.resume();
+} catch(e){}
+return ac;
+}
+["pointerdown","keydown","touchend"].forEach(ev => document.addEventListener(ev, () => {
+const c = getAC();
+try { if (c && !c.__u){ c.__u = 1; const b = c.createBuffer(1,1,22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch(e){}
+}, true));
+function tone(f, d, type, delay){
+if (S.muted) return;
+const c = getAC(); if (!c) return;
+const play = () => {
+try {
+const t0 = c.currentTime + (delay || 0);
+const o = c.createOscillator(), g = c.createGain();
+o.type = type || "sine"; o.frequency.value = f;
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
+g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.05);
+} catch(e){}
+};
+if (c.state === "running") play(); else c.resume().then(play).catch(() => {});
+}
+const sfx = {
+right(){ tone(660,.18,"triangle",0); tone(880,.3,"triangle",.15); },
+wrong(){ tone(150,.45,"sawtooth",0); },
+dd(){ [400,500,600,800].forEach((f,i) => tone(f,.2,"square",i*.12)); },
+end(){ [880,880,880].forEach((f,i) => tone(f,.25,"square",i*.3)); },
+win(){ [523,659,784,1047].forEach((f,i) => tone(f,.35,"triangle",i*.18)); }
+};
+
+function buildBoard(r){
+const seen = loadSeen();
+const cats = BANK["r" + r].map((cat, ci) => ({
+name: cat.n, icons: cat.ic,
+cells: cat.q.map((variants, j) => {
+const base = r + "." + ci + "." + j;
+let free = variants.map((v, k) => k).filter(k => !seen.includes(base + "." + k));
+if (!free.length){
+variants.forEach((v, k) => { const i = seen.indexOf(base + "." + k); if (i > -1) seen.splice(i, 1); });
+free = variants.map((v, k) => k);
+}
+const k = pick(free);
+seen.push(base + "." + k);
+return { clue: variants[k][0], ans: variants[k][1], value: r * 100 * (j + 1), used:false, dd:false };
+})
+}));
+const ddCount = r === 1 ? 1 : 2;
+const cols = [0,1,2,3].sort(() => Math.random() - .5).slice(0, ddCount);
+cols.forEach(ci => { cats[ci].cells[1 + Math.floor(Math.random() * 4)].dd = true; });
+saveSeen(seen);
+return cats;
+}
+
+function readNames(){
+const inputs = document.querySelectorAll(".names input");
+if (inputs.length) S.names = [...inputs].map((el, i) => el.value.trim() || ("Team " + (i + 1)));
+}
+
+function startGame(keepTeams){
+if (!keepTeams){ readNames(); saveNames(); S.teams = S.names.map(n => ({ name:n, score:0 })); }
+else S.teams.forEach(t => t.score = 0);
+S.round = 1; S.board = buildBoard(1); S.cur = 0; S.clue = null; S.fin = null; S.confirm = false; S.screen = "board";
+render();
+}
+
+function banner(big){ return `<div class="banner ${big ? "big" : ""}"><span class="s">${HARD ? "Christmas Challenge" : KIDS ? "Kids Christmas" : "Christmas"}</span><span class="j">JEOPARDY!</span></div>`; }
+
+function toolsHTML(){
+const done = S.board && S.board.every(c => c.cells.every(x => x.used));
+return `<div class="tools">
+<a class="tbtn" href="/" style="text-decoration:none">Home</a>
+<button class="tbtn" data-act="music">Music</button>
+<button class="tbtn" data-act="mute">${S.muted ? "Sound off" : "Sound on"}</button>
+<button class="tbtn" data-act="fs" title="Shortcut: F">Full screen (F)</button>
+${S.screen === "board" && !done ? `<button class="tbtn tool-long" data-act="endround">${S.round === 1 ? "Skip to Round 2" : "Skip to Final"}</button>` : ""}
+<button class="tbtn" data-act="askNew">New game</button>
+</div>`;
+}
+
+function scoreHTML(){
+return `<div class="score">${S.teams.map((t, i) => `
+<div class="team ${i === S.cur && S.screen === "board" ? "cur" : ""}">
+${i === S.cur && S.screen === "board" ? `<span class="tag">PICKS</span>` : ""}
+<button class="nm" data-act="setcur" data-i="${i}" title="Make this team pick next">${esc(t.name)}</button>
+<div class="pts ${t.score < 0 ? "neg" : ""}">${money(t.score)}</div>
+<div class="adj"><button data-act="adj" data-i="${i}" data-d="-100" aria-label="Subtract 100 from ${esc(t.name)}">-100</button><button data-act="adj" data-i="${i}" data-d="100" aria-label="Add 100 to ${esc(t.name)}">+100</button></div>
+</div>`).join("")}</div>`;
+}
+
+function render(){
+clearInterval(timerId);
+let html = "";
+if (S.screen === "setup") html = setupHTML();
+else if (S.screen === "board") html = boardHTML();
+else if (S.screen === "final") html = finalHTML();
+else html = endHTML();
+if (S.confirm) html += `<div class="ov" style="z-index:40"><div class="card"><p class="clue" style="font-size:clamp(1.4rem,3.6vw,2.4rem)">Start a new game? Scores reset and the board reshuffles.</p><div class="row"><button class="btn red" data-act="newgame">Yes, new game</button><button class="btn ghost" data-act="cancelNew">Cancel</button></div></div></div>`;
+if (S.panel) html += musicHTML();
+if (S.toast) html += `<div class="toast" role="status">${esc(S.toast)}</div>`;
+$app.innerHTML = html;
+if (S.screen === "final" && S.fin && S.fin.stage === "clue") startTimer();
+}
+
+function setupHTML(){
+const n = S.names.length;
+return `<div class="center">
+${banner(true)}
+<div class="panel">
+<div class="meta">How many teams?</div>
+<div class="counts">${[2,3,4,5,6].map(k => `<button class="${k === n ? "on" : ""}" data-act="count" data-n="${k}" aria-label="${k} teams">${k}</button>`).join("")}</div>
+<div class="names">${S.names.map((nm, i) => `<input id="team-${i}" value="${esc(nm)}" maxlength="18" aria-label="Team ${i + 1} name">`).join("")}</div>
+<button class="btn gold" data-act="start">Start game</button>
+<div class="hint">${HARD ? "Tougher clues for adults and older kids. Clues reshuffle every game." : KIDS ? "Easier clues for younger players. Clues reshuffle every game." : "Two rounds and a Final Jeopardy. Clues reshuffle every game, so repeat parties stay fresh."}</div>
+</div>
+</div>`;
+}
+
+function boardHTML(){
+const b = S.board, done = b.every(c => c.cells.every(x => x.used));
+const next = S.round === 1 ? "Start Double Jeopardy" : "Go to Final Jeopardy";
+let grid = `<div></div>` + b.map((c, ci) => `<div class="cat">${esc(c.name)}</div>`).join("");
+for (let j = 0; j < 5; j++){
+grid += `<div class="val">${b[0].cells[j].value}</div>`;
+b.forEach((c, ci) => {
+const x = c.cells[j];
+grid += `<div class="c${ci + 1}" style="display:contents"><button class="tile ${x.used ? "used" : ""}" data-act="tile" data-c="${ci}" data-j="${j}" ${x.used ? "disabled aria-label=\"Used\"" : `aria-label="${esc(c.name)} for ${x.value}"`}>${x.used ? "" : `<span class="ic">${c.icons[j]}</span><span class="tv">${x.value}</span>`}</button></div>`;
+});
+}
+return `<div class="top">${banner(false)}<span class="chip">${S.round === 1 ? "Jeopardy round" : "Double Jeopardy"}</span>${toolsHTML()}</div>
+<div class="boardwrap"><div class="board">${grid}</div>
+${done ? `<div class="cta"><div class="meta">Board cleared</div><button class="btn gold" style="font-size:1.6rem;padding:16px 30px" data-act="nextround">${next}</button></div>` : ""}
+</div>
+${scoreHTML()}
+${S.clue ? clueHTML() : ""}`;
+}
+
+function clueHTML(){
+const C = S.clue, cat = S.board[C.c], x = cat.cells[C.j];
+const dd = x.dd;
+let inner = "";
+if (C.stage === "wager"){
+const t = S.teams[S.cur];
+const roundMax = S.round * 500;
+const max = Math.max(t.score, roundMax);
+inner = `<div class="dd">DAILY DOUBLE!</div>
+<div class="meta">${esc(cat.name)}</div>
+<p class="clue" style="font-size:clamp(1.2rem,3vw,2.2rem)">${esc(t.name)}, how much do you wager?</p>
+<div class="row"><input class="num" id="wager" type="number" min="5" max="${max}" value="${Math.min(max, 500)}" aria-label="Wager"><span class="hint">Between $5 and ${money(max)}</span></div>
+<div class="row"><button class="btn gold" data-act="lockwager">Show the clue</button><button class="btn ghost" data-act="close" data-used="0">Back to board</button></div>`;
+} else {
+const val = dd ? C.wager : x.value;
+const eligible = dd ? [S.cur] : S.teams.map((t, i) => i);
+inner = `<div class="meta">${esc(cat.name)} for ${money(val)}${dd ? " (Daily Double)" : ""}</div>
+<p class="clue">${esc(x.clue)}</p>
+${C.revealed ? `<p class="answer">${esc(x.ans)}</p>` : ""}
+${C.revealed ? `<div class="judge">${eligible.map(i => `<div class="j1"><span class="n">${esc(S.teams[i].name)}</span>
+<button class="y" data-act="right" data-i="${i}" aria-label="${esc(S.teams[i].name)} correct">✓</button>
+<button class="x" data-act="wrong" data-i="${i}" ${C.tried.includes(i) ? "disabled" : ""} aria-label="${esc(S.teams[i].name)} wrong">✗</button></div>`).join("")}</div>` : ""}
+<div class="row">
+${C.revealed ? "" : `<button class="btn gold" data-act="reveal">Show answer</button>`}
+${C.revealed ? `<button class="btn" data-act="close" data-used="1">${C.tried.length || dd ? "Done" : "Nobody got it"}</button>` : `<button class="btn ghost" data-act="close" data-used="0">Back to board</button>`}
+</div>
+${C.revealed ? "" : `<div class="hint">Press Space to show the answer.</div>`}`;
+}
+return `<div class="ov"><div class="card">${inner}</div></div>`;
+}
+
+function finalHTML(){
+const F = S.fin;
+const elig = S.teams.map((t, i) => i).filter(i => S.teams[i].score > 0);
+let inner = "";
+if (F.stage === "wager"){
+inner = `<div class="meta">Final Jeopardy</div>
+<div class="dd" style="font-size:clamp(1.8rem,6vw,4rem)">${esc(F.q[0])}</div>
+<p class="hint">Teams write their wagers in secret first. Enter them below, up to each team's score.</p>
+<div class="judge">${elig.map(i => `<div class="j1"><span class="n">${esc(S.teams[i].name)}</span><input class="num" style="width:8ch;font-size:1.2rem" type="number" min="0" max="${S.teams[i].score}" value="0" data-w="${i}" aria-label="${esc(S.teams[i].name)} wager"></div>`).join("")}</div>
+<button class="btn gold" data-act="finalshow">Show the clue</button>`;
+} else if (F.stage === "clue"){
+inner = `<div class="meta">${esc(F.q[0])}</div>
+<p class="clue">${esc(F.q[1])}</p>
+<div class="timer ${F.left <= 10 ? "low" : ""}" id="timer">${F.left}</div>
+<div class="row"><button class="btn gold" data-act="finalreveal">Reveal answer</button></div>`;
+} else {
+inner = `<div class="meta">${esc(F.q[0])}</div>
+<p class="clue" style="font-size:clamp(1.1rem,2.6vw,2rem)">${esc(F.q[1])}</p>
+<p class="answer">${esc(F.q[2])}</p>
+<div class="judge">${elig.map(i => `<div class="j1"><span class="n">${esc(S.teams[i].name)} (${money(F.wagers[i])})</span>
+<button class="y ${F.judged[i] === "r" ? "on" : ""}" data-act="judge" data-i="${i}" data-v="r" aria-label="Correct">✓</button>
+<button class="x ${F.judged[i] === "w" ? "on" : ""}" data-act="judge" data-i="${i}" data-v="w" aria-label="Wrong">✗</button></div>`).join("")}</div>
+<button class="btn gold" data-act="finish" ${elig.every(i => F.judged[i]) ? "" : "disabled"}>See final scores</button>`;
+}
+return `<div class="top">${banner(false)}<span class="chip">Final Jeopardy</span>${toolsHTML()}</div>
+<div class="center"><div class="card">${inner}</div></div>
+${scoreHTML()}`;
+}
+
+function endHTML(){
+const order = S.teams.map((t, i) => i).sort((a, b) => S.teams[b].score - S.teams[a].score);
+const top = S.teams[order[0]].score;
+const winners = order.filter(i => S.teams[i].score === top);
+return `<div class="top">${banner(false)}<span class="chip">Final scores</span>${toolsHTML()}</div>
+<div class="center">
+<div class="dd" style="text-align:center">${winners.length > 1 ? "It's a tie!" : esc(S.teams[winners[0]].name) + " wins!"}</div>
+<div class="rank">${order.map(i => `<div class="rk ${S.teams[i].score === top ? "win" : ""}"><span>${esc(S.teams[i].name)}</span><span>${money(S.teams[i].score)}</span></div>`).join("")}</div>
+<div class="row"><button class="btn gold" data-act="again">Play again, same teams</button><button class="btn ghost" data-act="newteams">Change teams</button></div>
+</div>`;
+}
+
+const BUILTIN = [
+{ t:"A Small Christmas", srcs:["https://cdn1.suno.ai/dec77116-2f6d-4c36-9480-9d335e840d50.mp3","https://cdn1.suno.ai/7b6ebe35-f653-409d-8b76-64ba87d35df2.mp3"] },
+{ t:"Sleigh Bell Motif", srcs:["https://cdn1.suno.ai/016b69de-3ee7-42b5-ab88-e9df5c9fa4aa.mp3","https://cdn1.suno.ai/40e62ef9-fdbf-42e0-b0a8-d69138db3b52.mp3"] }
+];
+let TR = BUILTIN.slice();
+const bg = new Audio(); bg.volume = 0.35; bg.preload = "none"; let bgIdx = -1, bgSrc = 0;
+function playTrack(i){
+if (!TR[i]) return;
+bgIdx = i; bgSrc = 0; TR[i].bad = false; bg.src = TR[i].srcs[0];
+const p = bg.play(); if (p && p.catch) p.catch(() => {});
+}
+bg.addEventListener("error", () => {
+const t = TR[bgIdx]; if (!t) return;
+if (++bgSrc < t.srcs.length){ bg.src = t.srcs[bgSrc]; const p = bg.play(); if (p && p.catch) p.catch(() => {}); }
+else { t.bad = true; if (S.panel) render(); }
+});
+bg.addEventListener("playing", () => { if (S.panel) render(); });
+bg.addEventListener("ended", () => { if (TR.length > 0) { playTrack((bgIdx + 1) % TR.length); if (S.panel) render(); } });
+function musicHTML(){
+return `<div class="mpanel" role="dialog" aria-label="Background music">
+<h3>Background music</h3>
+${TR.length ? TR.map((t, i) => `<button class="trk ${i === bgIdx ? "on" : ""}" data-act="play" data-i="${i}"><span class="pi">${i === bgIdx && !bg.paused ? "⏸" : "▶"}</span><span>${esc(t.t)}${t.bad ? " (couldn't load)" : ""}</span></button>`).join("") : `<div class="hint">No songs yet.</div>`}
+<label class="hint" for="addsongs">Add songs from this device</label>
+<input class="file" id="addsongs" type="file" accept="audio/*" multiple>
+<label class="hint" for="vol">Volume</label>
+<input id="vol" type="range" min="0" max="100" value="${Math.round(bg.volume * 100)}">
+<div class="row"><button class="btn ghost" style="padding:6px 14px" data-act="stopmusic">Stop music</button><button class="btn gold" style="padding:6px 14px" data-act="music">Close</button></div>
+<div class="hint">Songs play in order and repeat. Keep the volume low so clues stay easy to hear.</div>
+</div>`;
+}
+document.addEventListener("input", e => { if (e.target.id === "vol") bg.volume = e.target.value / 100; });
+document.addEventListener("change", e => {
+if (e.target.id === "addsongs"){
+[...e.target.files].forEach(f => TR.push({ t: f.name.replace(/\.[^.]+$/, ""), srcs:[URL.createObjectURL(f)] }));
+render();
+}
+});
+
+function fsFail(){
+S.toast = "Full screen was blocked here. Press F11 (Windows) or Control+Command+F (Mac), or open the game in its own browser tab first.";
+render();
+setTimeout(() => { S.toast = ""; render(); }, 8000);
+}
+function goFull(){
+const d = document, el = d.documentElement;
+try {
+let p;
+if (d.fullscreenElement || d.webkitFullscreenElement) p = (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+else {
+const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+if (!rq) throw new Error("no fullscreen");
+p = rq.call(el);
+}
+if (p && p.catch) p.catch(fsFail);
+} catch(e){ fsFail(); }
+}
+
+function startTimer(){
+clearInterval(timerId);
+timerId = setInterval(() => {
+if (!S.fin || S.fin.stage !== "clue"){ clearInterval(timerId); return; }
+S.fin.left--;
+const el = document.getElementById("timer");
+if (el){ el.textContent = Math.max(0, S.fin.left); el.classList.toggle("low", S.fin.left <= 10); }
+if (S.fin.left <= 0){ clearInterval(timerId); sfx.end(); }
+}, 1000);
+}
+
+function afterClose(used){
+const C = S.clue;
+if (used) S.board[C.c].cells[C.j].used = true;
+S.clue = null;
+render();
+}
+
+function goFinal(){
+const q = pick(BANK.final);
+S.fin = { stage:"wager", q, wagers:{}, judged:{}, left:30 };
+S.screen = "final";
+if (!S.teams.some(t => t.score > 0)){ S.screen = "end"; sfx.win(); }
+render();
+}
+
+const A = {
+music(){ S.panel = !S.panel; render(); },
+play(d){
+const i = +d.i;
+if (bgIdx === i && !bg.paused) bg.pause(); else if (bgIdx === i) { const p = bg.play(); if (p && p.catch) p.catch(() => {}); } else playTrack(i);
+render();
+},
+stopmusic(){ bg.pause(); bg.currentTime = 0; bgIdx = -1; render(); },
+count(d){
+readNames();
+const n = +d.n;
+while (S.names.length < n) S.names.push("Team " + (S.names.length + 1));
+S.names.length = n;
+render();
+},
+start(){ startGame(false); },
+mute(){ S.muted = !S.muted; render(); if (!S.muted) sfx.right(); },
+fs(){ goFull(); },
+askNew(){ S.confirm = true; render(); },
+cancelNew(){ S.confirm = false; render(); },
+newgame(){ S.confirm = false; S.screen = "setup"; S.clue = null; S.fin = null; loadNames(); render(); },
+setcur(d){ S.cur = +d.i; render(); },
+adj(d){ S.teams[+d.i].score += +d.d; render(); },
+tile(d){
+const c = +d.c, j = +d.j, x = S.board[c].cells[j];
+if (x.used) return;
+S.clue = { c, j, stage: x.dd ? "wager" : "clue", revealed:false, tried:[], wager:0 };
+if (x.dd) sfx.dd();
+render();
+},
+lockwager(){
+const t = S.teams[S.cur], max = Math.max(t.score, S.round * 500);
+let w = parseInt(document.getElementById("wager").value, 10);
+if (isNaN(w)) w = 5;
+S.clue.wager = Math.min(max, Math.max(5, w));
+S.clue.stage = "clue";
+render();
+},
+reveal(){ S.clue.revealed = true; render(); },
+right(d){
+const i = +d.i, C = S.clue, x = S.board[C.c].cells[C.j];
+S.teams[i].score += x.dd ? C.wager : x.value;
+S.cur = i; sfx.right(); afterClose(true);
+},
+wrong(d){
+const i = +d.i, C = S.clue, x = S.board[C.c].cells[C.j];
+S.teams[i].score -= x.dd ? C.wager : x.value;
+C.tried.push(i); sfx.wrong(); render();
+},
+close(d){ afterClose(d.used === "1"); },
+nextround(){
+if (S.round === 1){
+S.round = 2; S.board = buildBoard(2);
+let low = 0; S.teams.forEach((t, i) => { if (t.score < S.teams[low].score) low = i; });
+S.cur = low; render();
+} else goFinal();
+},
+endround(){ A.nextround(); },
+finalshow(){
+document.querySelectorAll("[data-w]").forEach(el => {
+const i = +el.dataset.w, max = S.teams[i].score;
+let w = parseInt(el.value, 10); if (isNaN(w)) w = 0;
+S.fin.wagers[i] = Math.min(max, Math.max(0, w));
+});
+S.fin.stage = "clue"; S.fin.left = 30; render();
+},
+finalreveal(){ S.fin.stage = "answer"; render(); },
+judge(d){ S.fin.judged[+d.i] = d.v; render(); },
+finish(){
+S.teams.forEach((t, i) => {
+const j = S.fin.judged[i];
+if (j === "r") t.score += S.fin.wagers[i]; else if (j === "w") t.score -= S.fin.wagers[i];
+});
+S.screen = "end"; sfx.win(); render();
+},
+again(){ startGame(true); },
+newteams(){ A.newgame(); }
+};
+
+document.addEventListener("click", e => {
+const el = e.target.closest("[data-act]");
+if (!el || el.disabled) return;
+const fn = A[el.dataset.act];
+if (fn) fn(el.dataset);
+});
+
+document.addEventListener("keydown", e => {
+if (e.target.tagName === "INPUT") return;
+if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey){ goFull(); return; }
+if (e.key === " " && S.screen === "board" && S.clue && S.clue.stage === "clue" && !S.clue.revealed){
+e.preventDefault(); A.reveal();
+} else if (e.key === "Escape" && S.clue){
+const C = S.clue; afterClose(C.revealed && (C.tried.length > 0));
+}
+});
+
+(function(){
+const box = document.getElementById("snow");
+for (let i = 0; i < 26; i++){
+const f = document.createElement("i");
+f.textContent = "❄";
+f.style.left = Math.random() * 100 + "vw";
+f.style.fontSize = (8 + Math.random() * 14) + "px";
+f.style.animationDuration = (9 + Math.random() * 14) + "s";
+f.style.animationDelay = (-Math.random() * 20) + "s";
+box.appendChild(f);
+}
+})();
+
+loadNames();
+render();
+</script>
+</body>
+</html>

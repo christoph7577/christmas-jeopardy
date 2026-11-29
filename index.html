@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jeopardy">
+<meta name="theme-color" content="#12181a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Christmas Jeopardy</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Oswald:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--board:#12181a;--panel:#1b2629;--cream:#fbf6ec;--red:#b3262e;--green:#1f6b3a;--gold:#f0c24b;
+--display:"Oswald","Arial Narrow",Impact,sans-serif;--script:"Lobster","Brush Script MT",cursive;--body:"Nunito","Trebuchet MS",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--board);color:var(--cream);font-family:var(--body);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;
+padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.banner{background:var(--cream);color:var(--green);border:4px solid var(--red);border-radius:40px;padding:4px 30px 8px;line-height:1;box-shadow:0 0 0 3px #e9d7d7 inset}
+.banner .s{display:block;font-family:var(--script);color:var(--red);font-size:clamp(2rem,6vw,3.4rem)}
+.banner .j{display:block;font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,8vw,4.6rem);letter-spacing:.02em}
+.pick{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.pick a{display:flex;flex-direction:column;gap:6px;min-width:220px;text-decoration:none;color:#173a25;background:var(--cream);border-radius:14px;padding:18px 26px;font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:1.5rem;box-shadow:0 0 0 4px var(--red)}
+.pick a.kids{box-shadow:0 0 0 4px var(--green)}
+.pick a.hard{box-shadow:0 0 0 4px var(--gold)}
+.pick a span{font-family:var(--body);text-transform:none;letter-spacing:0;font-size:.95rem;font-weight:700;color:#4b5b52}
+.pick a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.install{max-width:560px;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:14px 18px;line-height:1.45}
+.install b{color:var(--gold)}
+html.standalone .install{display:none}
+</style>
+</head>
+<body>
+<script>
+if (window.navigator.standalone || (window.matchMedia && (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches))) document.documentElement.classList.add("standalone");
+</script>
+<div class="banner"><span class="s">Christmas</span><span class="j">JEOPARDY!</span></div>
+<div class="pick">
+<a href="/game.html">Family game<span>Grown-ups and teens</span></a>
+<a class="kids" href="/game.html?kids">Kids game<span>Easier clues for little ones</span></a>
+<a class="hard" href="/game.html?hard">Challenge game<span>Tough clues for adults and teens</span></a>
+</div>
+<div class="install">
+<b>Install it for full screen:</b> in Safari, tap the Share button, then <b>Add to Home Screen</b>. Open the game from the new icon and it fills the whole screen.
+</div>
+</body>
+</html>
